@@ -1,0 +1,26 @@
+# Go
+bin/
+*.exe
+*.test
+*.out
+vendor/
+coverage.txt
+
+# OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Logs and scratch
+*.log
+*.bak
+*.tmp
