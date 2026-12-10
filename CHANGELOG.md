@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
 ### Changed
 
 - Renamed from `go-cloud-guard` to `go-telemetry-redact` (repository, package, module path and command directory). GitHub redirects the old repository URL.
