@@ -43,6 +43,26 @@ func TestScrubSpanTable(t *testing.T) {
 		{"guard: short AKIA", "AKIA123 and XAKIAIOSFODNN7EXAMPLE", "AKIA123 and XAKIAIOSFODNN7EXAMPLE"},
 		{"guard: at sign without domain", "ping @channel or user@localhost", "ping @channel or user@localhost"},
 		{"guard: empty", "", ""},
+		{
+			"pem rsa private key",
+			"-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAtestfakekeybody\nline2fakekeybody\n-----END RSA PRIVATE KEY-----",
+			"-----BEGIN RSA PRIVATE KEY-----\n[REDACTED]\n-----END RSA PRIVATE KEY-----",
+		},
+		{
+			"pem ec private key",
+			"-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIFakeECKeyBodyLine1\nLine2\n-----END EC PRIVATE KEY-----",
+			"-----BEGIN EC PRIVATE KEY-----\n[REDACTED]\n-----END EC PRIVATE KEY-----",
+		},
+		{
+			"pem pkcs8 private key",
+			"-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcw\n-----END PRIVATE KEY-----",
+			"-----BEGIN PRIVATE KEY-----\n[REDACTED]\n-----END PRIVATE KEY-----",
+		},
+		{
+			"pem encrypted private key",
+			"-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIIFHDBOBgkqhkiG9w0BBQ0wQTApBgkqhkiG9w0BBQwwHAQ\n-----END ENCRYPTED PRIVATE KEY-----",
+			"-----BEGIN ENCRYPTED PRIVATE KEY-----\n[REDACTED]\n-----END ENCRYPTED PRIVATE KEY-----",
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

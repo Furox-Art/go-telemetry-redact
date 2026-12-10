@@ -119,8 +119,9 @@ var (
 	// the key class, so "password": matches starting at the 'p'.
 	keySepRe   = regexp.MustCompile(`([A-Za-z0-9_.\-]+)(["']?)[ \t]*([=:])[ \t]*`)
 	bearerRe   = regexp.MustCompile(`(?i)\b(bearer)([ \t]+)([A-Za-z0-9\-._~+/]{8,}=*)`)
-	awsKeyIDRe = regexp.MustCompile(`\b(?:AKIA|ASIA)[A-Z0-9]{16}\b`)
-	emailRe    = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}`)
+	awsKeyIDRe       = regexp.MustCompile(`\b(?:AKIA|ASIA)[A-Z0-9]{16}\b`)
+	emailRe          = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}`)
+	pemPrivateKeyRe  = regexp.MustCompile(`(?s)(-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----\r?\n).*?(\r?\n-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY-----)`)
 )
 
 // authSchemes are kept visible when they prefix a sensitive value, e.g.
@@ -133,6 +134,7 @@ func (s *Scrubber) Scrub(text string) string {
 	if s.cfg.KeyValues {
 		out = s.scrubKeyValues(out)
 	}
+	out = pemPrivateKeyRe.ReplaceAllString(out, "${1}"+s.placeholder+"${2}")
 	if s.cfg.BearerTokens {
 		out = bearerRe.ReplaceAllString(out, "${1}${2}"+s.placeholder)
 	}
