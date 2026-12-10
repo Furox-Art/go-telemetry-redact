@@ -3,7 +3,7 @@ package otelscrub_test
 import (
 	"fmt"
 
-	"github.com/gchaitanyabharath9/go-cloud-guard/pkg/otelscrub"
+	"github.com/gchaitanyabharath9/go-telemetry-redact/pkg/otelscrub"
 )
 
 func ExampleScrubSpan() {

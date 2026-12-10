@@ -19,7 +19,7 @@ Fuzz targets (CI runs each for 30 s):
 ```
 go test -run '^$' -fuzz '^FuzzScrubSpan$'      -fuzztime 30s ./pkg/otelscrub
 go test -run '^$' -fuzz '^FuzzScrubJSON$'      -fuzztime 30s ./pkg/otelscrub
-go test -run '^$' -fuzz '^FuzzScrubJSONLines$' -fuzztime 30s ./cmd/go-cloud-guard
+go test -run '^$' -fuzz '^FuzzScrubJSONLines$' -fuzztime 30s ./cmd/go-telemetry-redact
 ```
 
 Test fixtures must not contain real secrets: use `example.com` addresses and

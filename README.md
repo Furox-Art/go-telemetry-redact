@@ -1,8 +1,8 @@
-# go-cloud-guard
+# go-telemetry-redact
 
 Redact secrets from log lines, JSON logs and span attributes, and run a small mutual-TLS TCP relay. A Go library and CLI.
 
-[![ci](https://github.com/gchaitanyabharath9/go-cloud-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/gchaitanyabharath9/go-cloud-guard/actions/workflows/ci.yml)
+[![ci](https://github.com/gchaitanyabharath9/go-telemetry-redact/actions/workflows/ci.yml/badge.svg)](https://github.com/gchaitanyabharath9/go-telemetry-redact/actions/workflows/ci.yml)
 
 Version 0.2.0 (changes since then are listed under Unreleased in `CHANGELOG.md`). Standard library only, no third-party dependencies. Go 1.22 or later.
 
@@ -11,18 +11,18 @@ Version 0.2.0 (changes since then are listed under Unreleased in `CHANGELOG.md`)
 Nothing is published to a package registry yet; install from git:
 
 ```
-go install github.com/gchaitanyabharath9/go-cloud-guard/cmd/go-cloud-guard@main
+go install github.com/gchaitanyabharath9/go-telemetry-redact/cmd/go-telemetry-redact@main
 ```
 
 or build from a clone:
 
 ```
-git clone https://github.com/gchaitanyabharath9/go-cloud-guard
-cd go-cloud-guard
-go build -o go-cloud-guard ./cmd/go-cloud-guard
+git clone https://github.com/gchaitanyabharath9/go-telemetry-redact
+cd go-telemetry-redact
+go build -o go-telemetry-redact ./cmd/go-telemetry-redact
 ```
 
-Library: `go get github.com/gchaitanyabharath9/go-cloud-guard@main`.
+Library: `go get github.com/gchaitanyabharath9/go-telemetry-redact@main`.
 
 ## Quick start
 
@@ -33,7 +33,7 @@ $ printf '%s\n' 'AWS_SECRET_ACCESS_KEY=abc region=eu-west-1' \
     'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.e30.sig' \
     'GET /cb?access_token=abc123&state=xyz' \
     'key AKIAIOSFODNN7EXAMPLE used by jane@example.com' \
-    'secretary=bob tokenizer=bpe' | go-cloud-guard scrub
+    'secretary=bob tokenizer=bpe' | go-telemetry-redact scrub
 AWS_SECRET_ACCESS_KEY=[REDACTED] region=eu-west-1
 Authorization: Bearer [REDACTED]
 GET /cb?access_token=[REDACTED]&state=xyz
@@ -45,7 +45,7 @@ JSON lines, keeping structure, with `token_count` allowed:
 
 ```
 $ printf '%s\n' '{"user":"bob","password":"hunter2","token_count":12,"attrs":{"db.password":"pw","note":"by jane@example.com"}}' \
-    '{"level":"info","msg":"ok"}' | go-cloud-guard scrub --json --allow-key token_count
+    '{"level":"info","msg":"ok"}' | go-telemetry-redact scrub --json --allow-key token_count
 {"user":"bob","password":"[REDACTED]","token_count":12,"attrs":{"db.password":"[REDACTED]","note":"by [REDACTED]"}}
 {"level":"info","msg":"ok"}
 ```
@@ -99,11 +99,11 @@ The tests build a CA and certificates in memory and cover each rejection case, r
 ### CLI
 
 ```
-go-cloud-guard scrub [--json] [--allow-key KEY]...  < in > out
-go-cloud-guard relay --listen ADDR --upstream ADDR --ca CLIENT_CA.pem \
+go-telemetry-redact scrub [--json] [--allow-key KEY]...  < in > out
+go-telemetry-redact relay --listen ADDR --upstream ADDR --ca CLIENT_CA.pem \
     --cert RELAY.pem --key RELAY_KEY.pem \
     [--max-conns N] [--handshake-timeout 10s] [--idle-timeout 0] [--shutdown-timeout 10s]
-go-cloud-guard version
+go-telemetry-redact version
 ```
 
 `scrub` processes stdin line by line and keeps line endings. `relay` runs until SIGINT or SIGTERM, then shuts down gracefully within `--shutdown-timeout`; it writes one JSON log record per connection event to stderr. Flag errors exit 2; unreadable certificate or key files exit 1. The relay command is exercised end to end (with generated certificates and an echo upstream) by `TestRelayCommandRoundTripAndShutdown`.

@@ -9,7 +9,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/gchaitanyabharath9/go-cloud-guard/pkg/mtlsrelay"
+	"github.com/gchaitanyabharath9/go-telemetry-redact/pkg/mtlsrelay"
 )
 
 // ExampleListen shows a relay with limits and a graceful stop. It is

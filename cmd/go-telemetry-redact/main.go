@@ -1,9 +1,9 @@
-// Command go-cloud-guard scrubs secrets from telemetry text and runs a
+// Command go-telemetry-redact scrubs secrets from telemetry text and runs a
 // mutual-TLS relay.
 //
-//	go-cloud-guard scrub < in.log > out.log
-//	go-cloud-guard scrub --json --allow-key token_count < in.jsonl > out.jsonl
-//	go-cloud-guard relay --listen 127.0.0.1:8443 --upstream 127.0.0.1:8080 \
+//	go-telemetry-redact scrub < in.log > out.log
+//	go-telemetry-redact scrub --json --allow-key token_count < in.jsonl > out.jsonl
+//	go-telemetry-redact relay --listen 127.0.0.1:8443 --upstream 127.0.0.1:8080 \
 //	    --ca clients-ca.pem --cert relay.pem --key relay-key.pem
 package main
 
@@ -23,14 +23,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gchaitanyabharath9/go-cloud-guard/pkg/mtlsrelay"
-	"github.com/gchaitanyabharath9/go-cloud-guard/pkg/otelscrub"
+	"github.com/gchaitanyabharath9/go-telemetry-redact/pkg/mtlsrelay"
+	"github.com/gchaitanyabharath9/go-telemetry-redact/pkg/otelscrub"
 )
 
 // Version is the release version.
 const Version = "0.2.0"
 
-const usage = `usage: go-cloud-guard <command> [flags]
+const usage = `usage: go-telemetry-redact <command> [flags]
 
 commands:
   scrub     read text from stdin, write it to stdout with secrets redacted
@@ -71,13 +71,13 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 			fmt.Fprint(stderr, usage)
 			return 2
 		}
-		fmt.Fprintln(stdout, "go-cloud-guard", Version)
+		fmt.Fprintln(stdout, "go-telemetry-redact", Version)
 		return 0
 	case "-h", "--help", "help":
 		fmt.Fprint(stdout, usage)
 		return 0
 	default:
-		fmt.Fprintf(stderr, "go-cloud-guard: unknown command %q\n\n%s", args[0], usage)
+		fmt.Fprintf(stderr, "go-telemetry-redact: unknown command %q\n\n%s", args[0], usage)
 		return 2
 	}
 }
@@ -105,11 +105,11 @@ func parseFlags(fs *flag.FlagSet, args []string, stdout, stderr io.Writer) int {
 			fmt.Fprint(stdout, usage)
 			return 0
 		}
-		fmt.Fprintf(stderr, "go-cloud-guard: %v\n\n%s", err, usage)
+		fmt.Fprintf(stderr, "go-telemetry-redact: %v\n\n%s", err, usage)
 		return 2
 	}
 	if fs.NArg() > 0 {
-		fmt.Fprintf(stderr, "go-cloud-guard: unexpected argument %q\n\n%s", fs.Arg(0), usage)
+		fmt.Fprintf(stderr, "go-telemetry-redact: unexpected argument %q\n\n%s", fs.Arg(0), usage)
 		return 2
 	}
 	return -1
@@ -127,16 +127,16 @@ func runScrub(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	cfg.AllowKeys = allow
 	s, err := otelscrub.New(cfg)
 	if err != nil {
-		fmt.Fprintf(stderr, "go-cloud-guard: %v\n", err)
+		fmt.Fprintf(stderr, "go-telemetry-redact: %v\n", err)
 		return 1
 	}
 	textLines, err := scrub(s, *jsonMode, stdin, stdout)
 	if err != nil {
-		fmt.Fprintf(stderr, "go-cloud-guard: %v\n", err)
+		fmt.Fprintf(stderr, "go-telemetry-redact: %v\n", err)
 		return 1
 	}
 	if textLines > 0 {
-		fmt.Fprintf(stderr, "go-cloud-guard: %d line(s) were not valid JSON and were scrubbed as text\n", textLines)
+		fmt.Fprintf(stderr, "go-telemetry-redact: %d line(s) were not valid JSON and were scrubbed as text\n", textLines)
 	}
 	return 0
 }
@@ -202,27 +202,27 @@ func runRelay(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 		}
 	}
 	if len(missing) > 0 {
-		fmt.Fprintf(stderr, "go-cloud-guard: relay needs %s\n\n%s", strings.Join(missing, ", "), usage)
+		fmt.Fprintf(stderr, "go-telemetry-redact: relay needs %s\n\n%s", strings.Join(missing, ", "), usage)
 		return 2
 	}
 	if *maxConns < 0 || *handshake < 0 || *idle < 0 || *shutdown < 0 {
-		fmt.Fprintf(stderr, "go-cloud-guard: relay limits and timeouts must not be negative\n")
+		fmt.Fprintf(stderr, "go-telemetry-redact: relay limits and timeouts must not be negative\n")
 		return 2
 	}
 
 	cert, err := tls.LoadX509KeyPair(*certFile, *keyFile)
 	if err != nil {
-		fmt.Fprintf(stderr, "go-cloud-guard: loading --cert/--key: %v\n", err)
+		fmt.Fprintf(stderr, "go-telemetry-redact: loading --cert/--key: %v\n", err)
 		return 1
 	}
 	caPEM, err := os.ReadFile(*caFile)
 	if err != nil {
-		fmt.Fprintf(stderr, "go-cloud-guard: reading --ca: %v\n", err)
+		fmt.Fprintf(stderr, "go-telemetry-redact: reading --ca: %v\n", err)
 		return 1
 	}
 	pool := x509.NewCertPool()
 	if !pool.AppendCertsFromPEM(caPEM) {
-		fmt.Fprintf(stderr, "go-cloud-guard: --ca %s holds no PEM certificate\n", *caFile)
+		fmt.Fprintf(stderr, "go-telemetry-redact: --ca %s holds no PEM certificate\n", *caFile)
 		return 1
 	}
 
@@ -238,7 +238,7 @@ func runRelay(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 		Logger:           mtlsrelay.LogTo(logger),
 	})
 	if err != nil {
-		fmt.Fprintf(stderr, "go-cloud-guard: %v\n", err)
+		fmt.Fprintf(stderr, "go-telemetry-redact: %v\n", err)
 		return 1
 	}
 	addr := r.Addr().String()
@@ -251,7 +251,7 @@ func runRelay(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 	case err := <-served:
 		_ = r.Close()
 		if err != nil {
-			fmt.Fprintf(stderr, "go-cloud-guard: %v\n", err)
+			fmt.Fprintf(stderr, "go-telemetry-redact: %v\n", err)
 			return 1
 		}
 		return 0
