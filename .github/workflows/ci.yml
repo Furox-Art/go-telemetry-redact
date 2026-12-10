@@ -31,6 +31,12 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         # The go.mod version and the current stable release.
         go: ['1.22', stable]
+        exclude:
+          # Go 1.22 (last release 1.22.12) builds test binaries that macOS 26's
+          # dyld refuses to load ("missing LC_UUID load command"). 1.22 is still
+          # tested on Linux and Windows; macOS is tested with current Go.
+          - os: macos-latest
+            go: '1.22'
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
