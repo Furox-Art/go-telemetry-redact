@@ -14,12 +14,12 @@ Smallest input or command that shows the problem. Replace any real
 secrets, hostnames or addresses with placeholders such as `example.com`.
 
 ```
-go-cloud-guard ...
+go-telemetry-redact ...
 ```
 
 **Environment**
 
-- go-cloud-guard version (`go-cloud-guard version`) or commit:
+- go-telemetry-redact version (`go-telemetry-redact version`) or commit:
 - Go version (`go version`):
 - OS:
 

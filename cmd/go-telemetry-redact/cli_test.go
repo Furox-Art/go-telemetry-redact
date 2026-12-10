@@ -265,7 +265,7 @@ func TestRelayCommandErrors(t *testing.T) {
 		{append(append([]string{}, base...), "--ca", p.caFile, "--cert", p.certFile, "--key", notPEM), 1, "loading --cert/--key"},
 		{append(append([]string{}, base...), "--ca", notPEM, "--cert", p.certFile, "--key", p.keyFile), 1, "holds no PEM certificate"},
 		{append(append([]string{}, base...), "--ca", filepath.Join(p.dir, "missing.pem"), "--cert", p.certFile, "--key", p.keyFile), 1, "reading --ca"},
-		{[]string{"relay", "--listen", "256.0.0.1:0", "--upstream", "x:1", "--ca", p.caFile, "--cert", p.certFile, "--key", p.keyFile}, 1, "go-cloud-guard:"},
+		{[]string{"relay", "--listen", "256.0.0.1:0", "--upstream", "x:1", "--ca", p.caFile, "--cert", p.certFile, "--key", p.keyFile}, 1, "go-telemetry-redact:"},
 	}
 	for _, tc := range cases {
 		var errb bytes.Buffer

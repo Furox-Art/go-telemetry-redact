@@ -63,4 +63,4 @@ jobs:
         run: |
           go test -run '^$' -fuzz '^FuzzScrubSpan$' -fuzztime 30s ./pkg/otelscrub
           go test -run '^$' -fuzz '^FuzzScrubJSON$' -fuzztime 30s ./pkg/otelscrub
-          go test -run '^$' -fuzz '^FuzzScrubJSONLines$' -fuzztime 30s ./cmd/go-cloud-guard
+          go test -run '^$' -fuzz '^FuzzScrubJSONLines$' -fuzztime 30s ./cmd/go-telemetry-redact

@@ -6,6 +6,10 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Renamed from `go-cloud-guard` to `go-telemetry-redact` (repository, package, module path and command directory). GitHub redirects the old repository URL.
+
 ### Added
 
 - `mtlsrelay`: `Config.MaxConns`, `Config.IdleTimeout`, `Relay.Shutdown(ctx)`,
@@ -48,7 +52,7 @@ Rewrite of a placeholder repository into a working library and CLI.
 - `mtlsrelay`: a minimal mutual-TLS relay (TLS 1.2+, client certificates
   verified against a CA pool) forwarding to one upstream TCP address, with
   tests using an in-memory PKI.
-- CLI `go-cloud-guard scrub` (stdin to stdout, line endings kept) and
+- CLI `go-telemetry-redact scrub` (stdin to stdout, line endings kept) and
   `version`.
 - Fuzz target `FuzzScrubSpan`, CI running gofmt, vet and tests.
 
