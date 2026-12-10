@@ -243,8 +243,8 @@ func (s *Scrubber) redactValue(b *strings.Builder, text string, pos int) (int, b
 	// of the line if the quote is never closed.
 	if q := text[pos]; q == '"' || q == '\'' {
 		end := pos + 1
-		for end < len(text) && text[end] != q && text[end] != '\n' {
-			if text[end] == '\\' && end+1 < len(text) {
+		for end < len(text) && text[end] != q && !isLineEnd(text, end) {
+			if text[end] == '\\' && end+1 < len(text) && !isLineEnd(text, end+1) {
 				end++
 			}
 			end++
@@ -308,6 +308,12 @@ func valueLen(v, placeholder string) int {
 		i += size
 	}
 	return i
+}
+
+// isLineEnd reports whether text[i] starts a line ending ("\n", "\r\n", or
+// a final "\r"), so quoted values never swallow it.
+func isLineEnd(text string, i int) bool {
+	return text[i] == '\n' || (text[i] == '\r' && (i+1 == len(text) || text[i+1] == '\n'))
 }
 
 func isTerminator(r rune) bool {
