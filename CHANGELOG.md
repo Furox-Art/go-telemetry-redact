@@ -25,6 +25,12 @@ uses [Semantic Versioning](https://semver.org/).
   sides of the connection; `Close` can be called during `Shutdown` to
   force it.
 
+### Fixed
+
+- `otelscrub`: an unterminated quoted value no longer swallows the `\r` of
+  a CRLF line ending, and a backslash before the line ending no longer
+  carries the value onto the next line (found by `FuzzScrubJSONLines`).
+
 ## [0.2.0] - 2026-12-10
 
 Rewrite of a placeholder repository into a working library and CLI.
