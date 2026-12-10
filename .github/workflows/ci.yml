@@ -2,19 +2,24 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  go:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version: stable
       - name: gofmt
         run: |
           unformatted="$(gofmt -l .)"
@@ -23,5 +28,39 @@ jobs:
           fi
       - name: go vet
         run: go vet ./...
-      - name: go test
-        run: go test ./...
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        # The go.mod version and the current stable release.
+        go: ['1.22', stable]
+        exclude:
+          # Go 1.22 (last release 1.22.12) builds test binaries that macOS 26's
+          # dyld refuses to load ("missing LC_UUID load command"). 1.22 is still
+          # tested on Linux and Windows; macOS is tested with current Go.
+          - os: macos-latest
+            go: '1.22'
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+      - name: go test -race
+        shell: bash
+        run: go test -race -count=1 ./...
+
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: fuzz each target for 30s
+        run: |
+          go test -run '^$' -fuzz '^FuzzScrubSpan$' -fuzztime 30s ./pkg/otelscrub
+          go test -run '^$' -fuzz '^FuzzScrubJSON$' -fuzztime 30s ./pkg/otelscrub
+          go test -run '^$' -fuzz '^FuzzScrubJSONLines$' -fuzztime 30s ./cmd/go-cloud-guard

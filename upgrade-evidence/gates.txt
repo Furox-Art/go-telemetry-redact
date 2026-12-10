@@ -133,3 +133,239 @@ ok  	github.com/gchaitanyabharath9/go-cloud-guard/pkg/mtlsrelay	3.062s
 PASS
 ok  	github.com/gchaitanyabharath9/go-cloud-guard/pkg/otelscrub	2.126s
 (exit 0)
+
+# Public-ready round gates 2026-12-10T14:47Z with go version go1.27.0 windows/amd64, branch public-ready/2026-12
+$ gofmt -l .
+(exit 0, empty output = formatted)
+$ go vet ./...
+(exit 0)
+$ CGO_ENABLED=1 go test -race -count=1 -v ./...
+=== RUN   TestScrubJSONMode
+--- PASS: TestScrubJSONMode (0.00s)
+=== RUN   TestScrubAllowKeyListAndTextMode
+--- PASS: TestScrubAllowKeyListAndTextMode (0.00s)
+=== RUN   TestScrubFlagErrors
+--- PASS: TestScrubFlagErrors (0.00s)
+=== RUN   TestRelayCommandRoundTripAndShutdown
+--- PASS: TestRelayCommandRoundTripAndShutdown (0.05s)
+=== RUN   TestRelayCommandErrors
+--- PASS: TestRelayCommandErrors (0.06s)
+=== RUN   TestHostileJSONLines
+--- PASS: TestHostileJSONLines (2.62s)
+=== RUN   TestRunScrub
+--- PASS: TestRunScrub (0.00s)
+=== RUN   TestRunScrubLongLine
+--- PASS: TestRunScrubLongLine (1.06s)
+=== RUN   TestRunUsageErrors
+--- PASS: TestRunUsageErrors (0.00s)
+=== RUN   TestRunVersion
+--- PASS: TestRunVersion (0.00s)
+=== RUN   FuzzScrubJSONLines
+=== RUN   FuzzScrubJSONLines/seed#0
+=== RUN   FuzzScrubJSONLines/seed#1
+=== RUN   FuzzScrubJSONLines/seed#2
+=== RUN   FuzzScrubJSONLines/seed#3
+=== RUN   FuzzScrubJSONLines/seed#4
+=== RUN   FuzzScrubJSONLines/seed#5
+=== RUN   FuzzScrubJSONLines/be1e1066fb5dd5a2
+--- PASS: FuzzScrubJSONLines (0.01s)
+    --- PASS: FuzzScrubJSONLines/seed#0 (0.00s)
+    --- PASS: FuzzScrubJSONLines/seed#1 (0.00s)
+    --- PASS: FuzzScrubJSONLines/seed#2 (0.00s)
+    --- PASS: FuzzScrubJSONLines/seed#3 (0.00s)
+    --- PASS: FuzzScrubJSONLines/seed#4 (0.00s)
+    --- PASS: FuzzScrubJSONLines/seed#5 (0.01s)
+    --- PASS: FuzzScrubJSONLines/be1e1066fb5dd5a2 (0.00s)
+PASS
+ok  	github.com/gchaitanyabharath9/go-cloud-guard/cmd/go-cloud-guard	6.575s
+=== RUN   TestMaxConnsRejectsOverLimit
+--- PASS: TestMaxConnsRejectsOverLimit (0.04s)
+=== RUN   TestHandshakeTimeoutClosesSilentClient
+--- PASS: TestHandshakeTimeoutClosesSilentClient (0.21s)
+=== RUN   TestIdleTimeoutClosesQuietConnection
+--- PASS: TestIdleTimeoutClosesQuietConnection (0.22s)
+=== RUN   TestIdleTimeoutKeepsOneWayTraffic
+--- PASS: TestIdleTimeoutKeepsOneWayTraffic (0.62s)
+=== RUN   TestShutdownWaitsForActiveConnection
+--- PASS: TestShutdownWaitsForActiveConnection (0.31s)
+=== RUN   TestShutdownContextExpiryForcesClose
+--- PASS: TestShutdownContextExpiryForcesClose (0.31s)
+=== RUN   TestLoggerEventsCarryNoPayload
+--- PASS: TestLoggerEventsCarryNoPayload (0.02s)
+=== RUN   TestLogToWritesStructuredRecord
+--- PASS: TestLogToWritesStructuredRecord (0.00s)
+=== RUN   TestGarbageInputNeverReachesUpstream
+--- PASS: TestGarbageInputNeverReachesUpstream (0.24s)
+=== RUN   TestAuthenticatedClientRoundTrips
+--- PASS: TestAuthenticatedClientRoundTrips (0.02s)
+=== RUN   TestClientWithoutCertificateRejected
+--- PASS: TestClientWithoutCertificateRejected (0.11s)
+=== RUN   TestClientWithoutCertificateRejectedTLS12
+--- PASS: TestClientWithoutCertificateRejectedTLS12 (0.11s)
+=== RUN   TestClientCertFromUntrustedCARejected
+--- PASS: TestClientCertFromUntrustedCARejected (0.11s)
+=== RUN   TestExpiredClientCertRejected
+--- PASS: TestExpiredClientCertRejected (0.11s)
+=== RUN   TestServerOnlyCertRejectedAsClient
+--- PASS: TestServerOnlyCertRejectedAsClient (0.11s)
+=== RUN   TestTLS11Rejected
+--- PASS: TestTLS11Rejected (0.10s)
+=== RUN   TestUpstreamDownClosesClient
+--- PASS: TestUpstreamDownClosesClient (0.01s)
+=== RUN   TestListenValidatesConfig
+--- PASS: TestListenValidatesConfig (0.00s)
+=== RUN   TestCloseIsIdempotent
+--- PASS: TestCloseIsIdempotent (0.00s)
+=== RUN   ExampleLogTo
+--- PASS: ExampleLogTo (0.00s)
+PASS
+ok  	github.com/gchaitanyabharath9/go-cloud-guard/pkg/mtlsrelay	4.992s
+=== RUN   TestScrubSpanRedactsAWSSecretValue
+--- PASS: TestScrubSpanRedactsAWSSecretValue (0.00s)
+=== RUN   TestUnterminatedQuoteKeepsCRLF
+--- PASS: TestUnterminatedQuoteKeepsCRLF (0.00s)
+=== RUN   TestUnterminatedQuoteBackslashAtLineEnd
+--- PASS: TestUnterminatedQuoteBackslashAtLineEnd (0.00s)
+=== RUN   TestHostileInputs
+    hostile_test.go:103: 993 of 10000 mutated inputs were valid JSON
+--- PASS: TestHostileInputs (7.13s)
+=== RUN   TestScrubJSONTable
+--- PASS: TestScrubJSONTable (0.00s)
+=== RUN   TestScrubJSONRejectsInvalid
+--- PASS: TestScrubJSONRejectsInvalid (0.00s)
+=== RUN   TestScrubJSONRoundTripKeepsStructure
+--- PASS: TestScrubJSONRoundTripKeepsStructure (0.00s)
+=== RUN   TestAllowKeys
+--- PASS: TestAllowKeys (0.00s)
+=== RUN   TestScrubJSONCustomPlaceholderStaysValid
+--- PASS: TestScrubJSONCustomPlaceholderStaysValid (0.00s)
+=== RUN   TestScrubSpanTable
+=== RUN   TestScrubSpanTable/bug:_aws_secret_value
+=== RUN   TestScrubSpanTable/bug:_buggy_output_is_re-scrubbed
+=== RUN   TestScrubSpanTable/lower-case_key
+=== RUN   TestScrubSpanTable/colon_form
+=== RUN   TestScrubSpanTable/spaces_around_equals
+=== RUN   TestScrubSpanTable/json_string
+=== RUN   TestScrubSpanTable/json_with_spaces_and_number
+=== RUN   TestScrubSpanTable/json_escaped_quote_in_value
+=== RUN   TestScrubSpanTable/query_string_ends_at_ampersand
+=== RUN   TestScrubSpanTable/comma_terminator
+=== RUN   TestScrubSpanTable/authorization_header_keeps_scheme
+=== RUN   TestScrubSpanTable/basic_auth
+=== RUN   TestScrubSpanTable/bare_bearer_token
+=== RUN   TestScrubSpanTable/aws_access_key_id
+=== RUN   TestScrubSpanTable/aws_temp_key_id
+=== RUN   TestScrubSpanTable/email_whole_address
+=== RUN   TestScrubSpanTable/unicode_around_secret
+=== RUN   TestScrubSpanTable/unicode_value_stops_at_ideographic_space
+=== RUN   TestScrubSpanTable/already_redacted_is_unchanged
+=== RUN   TestScrubSpanTable/unterminated_quote_redacts_to_end_of_line
+=== RUN   TestScrubSpanTable/empty_value_untouched
+=== RUN   TestScrubSpanTable/very_long_line
+=== RUN   TestScrubSpanTable/guard:_secretary
+=== RUN   TestScrubSpanTable/guard:_url_and_time
+=== RUN   TestScrubSpanTable/guard:_prose_bearer
+=== RUN   TestScrubSpanTable/guard:_short_AKIA
+=== RUN   TestScrubSpanTable/guard:_at_sign_without_domain
+=== RUN   TestScrubSpanTable/guard:_empty
+--- PASS: TestScrubSpanTable (7.86s)
+    --- PASS: TestScrubSpanTable/bug:_aws_secret_value (0.00s)
+    --- PASS: TestScrubSpanTable/bug:_buggy_output_is_re-scrubbed (0.00s)
+    --- PASS: TestScrubSpanTable/lower-case_key (0.00s)
+    --- PASS: TestScrubSpanTable/colon_form (0.00s)
+    --- PASS: TestScrubSpanTable/spaces_around_equals (0.00s)
+    --- PASS: TestScrubSpanTable/json_string (0.00s)
+    --- PASS: TestScrubSpanTable/json_with_spaces_and_number (0.00s)
+    --- PASS: TestScrubSpanTable/json_escaped_quote_in_value (0.00s)
+    --- PASS: TestScrubSpanTable/query_string_ends_at_ampersand (0.00s)
+    --- PASS: TestScrubSpanTable/comma_terminator (0.00s)
+    --- PASS: TestScrubSpanTable/authorization_header_keeps_scheme (0.00s)
+    --- PASS: TestScrubSpanTable/basic_auth (0.00s)
+    --- PASS: TestScrubSpanTable/bare_bearer_token (0.00s)
+    --- PASS: TestScrubSpanTable/aws_access_key_id (0.00s)
+    --- PASS: TestScrubSpanTable/aws_temp_key_id (0.00s)
+    --- PASS: TestScrubSpanTable/email_whole_address (0.00s)
+    --- PASS: TestScrubSpanTable/unicode_around_secret (0.00s)
+    --- PASS: TestScrubSpanTable/unicode_value_stops_at_ideographic_space (0.00s)
+    --- PASS: TestScrubSpanTable/already_redacted_is_unchanged (0.00s)
+    --- PASS: TestScrubSpanTable/unterminated_quote_redacts_to_end_of_line (0.00s)
+    --- PASS: TestScrubSpanTable/empty_value_untouched (0.00s)
+    --- PASS: TestScrubSpanTable/very_long_line (7.85s)
+    --- PASS: TestScrubSpanTable/guard:_secretary (0.00s)
+    --- PASS: TestScrubSpanTable/guard:_url_and_time (0.00s)
+    --- PASS: TestScrubSpanTable/guard:_prose_bearer (0.00s)
+    --- PASS: TestScrubSpanTable/guard:_short_AKIA (0.00s)
+    --- PASS: TestScrubSpanTable/guard:_at_sign_without_domain (0.00s)
+    --- PASS: TestScrubSpanTable/guard:_empty (0.00s)
+=== RUN   TestIsSensitiveKey
+--- PASS: TestIsSensitiveKey (0.00s)
+=== RUN   TestScrubAttributes
+--- PASS: TestScrubAttributes (0.00s)
+=== RUN   TestConfig
+--- PASS: TestConfig (0.00s)
+=== RUN   FuzzScrubSpan
+=== RUN   FuzzScrubSpan/seed#0
+=== RUN   FuzzScrubSpan/seed#1
+=== RUN   FuzzScrubSpan/seed#2
+=== RUN   FuzzScrubSpan/seed#3
+=== RUN   FuzzScrubSpan/seed#4
+=== RUN   FuzzScrubSpan/seed#5
+=== RUN   FuzzScrubSpan/seed#6
+=== RUN   FuzzScrubSpan/seed#7
+=== RUN   FuzzScrubSpan/seed#8
+=== RUN   FuzzScrubSpan/seed#9
+=== RUN   FuzzScrubSpan/seed#10
+=== RUN   FuzzScrubSpan/seed#11
+=== RUN   FuzzScrubSpan/seed#12
+--- PASS: FuzzScrubSpan (0.02s)
+    --- PASS: FuzzScrubSpan/seed#0 (0.00s)
+    --- PASS: FuzzScrubSpan/seed#1 (0.00s)
+    --- PASS: FuzzScrubSpan/seed#2 (0.00s)
+    --- PASS: FuzzScrubSpan/seed#3 (0.00s)
+    --- PASS: FuzzScrubSpan/seed#4 (0.00s)
+    --- PASS: FuzzScrubSpan/seed#5 (0.00s)
+    --- PASS: FuzzScrubSpan/seed#6 (0.00s)
+    --- PASS: FuzzScrubSpan/seed#7 (0.00s)
+    --- PASS: FuzzScrubSpan/seed#8 (0.00s)
+    --- PASS: FuzzScrubSpan/seed#9 (0.01s)
+    --- PASS: FuzzScrubSpan/seed#10 (0.00s)
+    --- PASS: FuzzScrubSpan/seed#11 (0.00s)
+    --- PASS: FuzzScrubSpan/seed#12 (0.00s)
+=== RUN   FuzzScrubJSON
+=== RUN   FuzzScrubJSON/seed#0
+=== RUN   FuzzScrubJSON/seed#1
+=== RUN   FuzzScrubJSON/seed#2
+=== RUN   FuzzScrubJSON/seed#3
+=== RUN   FuzzScrubJSON/seed#4
+=== RUN   FuzzScrubJSON/seed#5
+=== RUN   FuzzScrubJSON/seed#6
+=== RUN   FuzzScrubJSON/seed#7
+=== RUN   FuzzScrubJSON/seed#8
+=== RUN   FuzzScrubJSON/seed#9
+=== RUN   FuzzScrubJSON/seed#10
+=== RUN   FuzzScrubJSON/seed#11
+--- PASS: FuzzScrubJSON (0.00s)
+    --- PASS: FuzzScrubJSON/seed#0 (0.00s)
+    --- PASS: FuzzScrubJSON/seed#1 (0.00s)
+    --- PASS: FuzzScrubJSON/seed#2 (0.00s)
+    --- PASS: FuzzScrubJSON/seed#3 (0.00s)
+    --- PASS: FuzzScrubJSON/seed#4 (0.00s)
+    --- PASS: FuzzScrubJSON/seed#5 (0.00s)
+    --- PASS: FuzzScrubJSON/seed#6 (0.00s)
+    --- PASS: FuzzScrubJSON/seed#7 (0.00s)
+    --- PASS: FuzzScrubJSON/seed#8 (0.00s)
+    --- PASS: FuzzScrubJSON/seed#9 (0.00s)
+    --- PASS: FuzzScrubJSON/seed#10 (0.00s)
+    --- PASS: FuzzScrubJSON/seed#11 (0.00s)
+=== RUN   ExampleScrubSpan
+--- PASS: ExampleScrubSpan (0.00s)
+=== RUN   ExampleScrubJSON
+--- PASS: ExampleScrubJSON (0.00s)
+=== RUN   ExampleScrubAttributes
+--- PASS: ExampleScrubAttributes (0.00s)
+=== RUN   ExampleNew
+--- PASS: ExampleNew (0.00s)
+PASS
+ok  	github.com/gchaitanyabharath9/go-cloud-guard/pkg/otelscrub	16.707s
+(exit 0)
+# top-level --- PASS lines: 50; --- FAIL lines: 0
