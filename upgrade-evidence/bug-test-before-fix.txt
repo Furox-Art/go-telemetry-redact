@@ -1,0 +1,5 @@
+--- FAIL: TestScrubSpanRedactsAWSSecretValue (0.00s)
+    bug_test.go:13: secret value survived: "AWS_SECRET_ACCESS_KEY=[REDACTED]abc"
+FAIL
+FAIL	github.com/gchaitanyabharath9/go-cloud-guard/pkg/otelscrub	1.484s
+FAIL
