@@ -75,6 +75,7 @@ Replaces sensitive values with `[REDACTED]`:
 | Bearer token (8+ chars) | `bearer eyJhbGciOi...` | `bearer [REDACTED]` |
 | AWS access key id | `AKIAIOSFODNN7EXAMPLE` | `[REDACTED]` |
 | E-mail address | `jane@example.com` | `[REDACTED]` |
+| PEM private-key body (also with escaped `\n`, and a truncated block to the end) | `-----BEGIN PRIVATE KEY-----\nMIIE...\n-----END PRIVATE KEY-----` | `-----BEGIN PRIVATE KEY-----\n[REDACTED]\n-----END PRIVATE KEY-----` |
 
 - **Sensitive keys** are matched case-insensitively. A key is split on `_`, `-` and `.`; it is sensitive when a segment, or two or three adjacent segments joined, equals or ends with one of: `secret`, `token`, `password`, `passwd`, `apikey`, `authorization`, `credential`, `credentials`, `privatekey`. So `AWS_SECRET_ACCESS_KEY`, `clientSecret`, `x-api-key`, `csrf_token` match; `secretary`, `tokenizer`, `passwordless` do not.
 - **Allow-list**: `Config.AllowKeys` (CLI `--allow-key`) names whole keys, matched exactly and case-insensitively, that are never treated as sensitive, e.g. `token_count`. Their values still go through the bearer, AWS key id and e-mail rules.

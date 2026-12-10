@@ -12,6 +12,7 @@ func FuzzScrubSpan(f *testing.F) {
 		"", "AWS_SECRET_ACCESS_KEY=abc", `{"password":"a\"b"}`, "Authorization: Bearer x",
 		"token=[REDACTED]abc", "a@b.co", "AKIAIOSFODNN7EXAMPLE", "secret=\"unterminated",
 		"x=password=y", "пароль=秘密", "bearer abcdefghij", "key: 'v'", "\xff\xfe=token",
+		"-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcw\n-----END PRIVATE KEY-----",
 	} {
 		f.Add(s)
 	}
