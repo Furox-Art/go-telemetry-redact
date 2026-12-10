@@ -14,7 +14,7 @@ Version 0.2.0 (changes since then are listed under Unreleased in `CHANGELOG.md`)
 Nothing is published to a package registry yet; install from git:
 
 ```
-go install github.com/gchaitanyabharath9/go-telemetry-redact/cmd/go-telemetry-redact@main
+go install github.com/gchaitanyabharath9/go-telemetry-redact/cmd/go-telemetry-redact@latest
 ```
 
 or build from a clone:
@@ -25,7 +25,7 @@ cd go-telemetry-redact
 go build -o go-telemetry-redact ./cmd/go-telemetry-redact
 ```
 
-Library: `go get github.com/gchaitanyabharath9/go-telemetry-redact@main`.
+Library: `go get github.com/gchaitanyabharath9/go-telemetry-redact@latest`.
 
 ## Quick start
 
