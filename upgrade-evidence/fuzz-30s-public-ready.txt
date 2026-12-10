@@ -1,0 +1,16 @@
+# Fuzz run 2026-12-10T14:45Z with go version go1.27.0 windows/amd64
+$ go test -run '^$' -fuzz '^FuzzScrubSpan$' -fuzztime 30s ./pkg/otelscrub
+PASS
+ok  	github.com/gchaitanyabharath9/go-cloud-guard/pkg/otelscrub	33.574s
+fuzz: elapsed: 31s, execs: 1116494 (0/sec), new interesting: 11 (total: 371)
+(exit 0)
+$ go test -run '^$' -fuzz '^FuzzScrubJSON$' -fuzztime 30s ./pkg/otelscrub
+PASS
+ok  	github.com/gchaitanyabharath9/go-cloud-guard/pkg/otelscrub	33.764s
+fuzz: elapsed: 31s, execs: 769342 (0/sec), new interesting: 43 (total: 611)
+(exit 0)
+$ go test -run '^$' -fuzz '^FuzzScrubJSONLines$' -fuzztime 30s ./cmd/go-cloud-guard
+PASS
+ok  	github.com/gchaitanyabharath9/go-cloud-guard/cmd/go-cloud-guard	31.937s
+fuzz: elapsed: 31s, execs: 621624 (0/sec), new interesting: 355 (total: 369)
+(exit 0)

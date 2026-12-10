@@ -1,0 +1,9 @@
+--- FAIL: TestUnterminatedQuoteKeepsCRLF (0.00s)
+    bug_test.go:29: ScrubSpan("secret=\"abc\r\nnext") = "secret=\"[REDACTED]\nnext", want "secret=\"[REDACTED]\r\nnext"
+    bug_test.go:29: ScrubSpan("pAsswd :\"\r") = "pAsswd :\"[REDACTED]", want "pAsswd :\"\r"
+    bug_test.go:29: ScrubSpan("token='x y\r\nz=1\r\n") = "token='[REDACTED]\nz=1\r\n", want "token='[REDACTED]\r\nz=1\r\n"
+--- FAIL: TestUnterminatedQuoteBackslashAtLineEnd (0.00s)
+    bug_test.go:39: ScrubSpan("secret=\"abc\\\nuser=bob") = "secret=\"[REDACTED]", want "secret=\"[REDACTED]\nuser=bob"
+FAIL
+FAIL	github.com/gchaitanyabharath9/go-cloud-guard/pkg/otelscrub	2.415s
+FAIL

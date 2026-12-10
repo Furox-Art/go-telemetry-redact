@@ -1,10 +1,66 @@
 # go-cloud-guard
 
-A small Go library and CLI that redacts secrets from telemetry text (log lines and span attributes), plus a minimal mutual-TLS TCP relay.
+Redact secrets from log lines, JSON logs and span attributes, and run a small mutual-TLS TCP relay. A Go library and CLI.
 
-Version 0.2.0. Standard library only, no third-party dependencies.
+[![ci](https://github.com/gchaitanyabharath9/go-cloud-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/gchaitanyabharath9/go-cloud-guard/actions/workflows/ci.yml)
 
-## What it does
+Version 0.2.0 (changes since then are listed under Unreleased in `CHANGELOG.md`). Standard library only, no third-party dependencies. Go 1.22 or later.
+
+## Install
+
+Nothing is published to a package registry yet; install from git:
+
+```
+go install github.com/gchaitanyabharath9/go-cloud-guard/cmd/go-cloud-guard@main
+```
+
+or build from a clone:
+
+```
+git clone https://github.com/gchaitanyabharath9/go-cloud-guard
+cd go-cloud-guard
+go build -o go-cloud-guard ./cmd/go-cloud-guard
+```
+
+Library: `go get github.com/gchaitanyabharath9/go-cloud-guard@main`.
+
+## Quick start
+
+Real runs of the built binary:
+
+```
+$ printf '%s\n' 'AWS_SECRET_ACCESS_KEY=abc region=eu-west-1' \
+    'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.e30.sig' \
+    'GET /cb?access_token=abc123&state=xyz' \
+    'key AKIAIOSFODNN7EXAMPLE used by jane@example.com' \
+    'secretary=bob tokenizer=bpe' | go-cloud-guard scrub
+AWS_SECRET_ACCESS_KEY=[REDACTED] region=eu-west-1
+Authorization: Bearer [REDACTED]
+GET /cb?access_token=[REDACTED]&state=xyz
+key [REDACTED] used by [REDACTED]
+secretary=bob tokenizer=bpe
+```
+
+JSON lines, keeping structure, with `token_count` allowed:
+
+```
+$ printf '%s\n' '{"user":"bob","password":"hunter2","token_count":12,"attrs":{"db.password":"pw","note":"by jane@example.com"}}' \
+    '{"level":"info","msg":"ok"}' | go-cloud-guard scrub --json --allow-key token_count
+{"user":"bob","password":"[REDACTED]","token_count":12,"attrs":{"db.password":"[REDACTED]","note":"by [REDACTED]"}}
+{"level":"info","msg":"ok"}
+```
+
+Library:
+
+```go
+clean := otelscrub.ScrubSpan(line)
+attrs = otelscrub.ScrubAttributes(attrs)
+doc, err := otelscrub.ScrubJSON(jsonLine) // err for invalid JSON
+```
+
+Runnable examples are in `pkg/*/example_test.go`.
+
+## Features
 
 ### `pkg/otelscrub`
 
@@ -21,65 +77,63 @@ Replaces sensitive values with `[REDACTED]`:
 | E-mail address | `jane@example.com` | `[REDACTED]` |
 
 - **Sensitive keys** are matched case-insensitively. A key is split on `_`, `-` and `.`; it is sensitive when a segment, or two or three adjacent segments joined, equals or ends with one of: `secret`, `token`, `password`, `passwd`, `apikey`, `authorization`, `credential`, `credentials`, `privatekey`. So `AWS_SECRET_ACCESS_KEY`, `clientSecret`, `x-api-key`, `csrf_token` match; `secretary`, `tokenizer`, `passwordless` do not.
-- **Values** end at whitespace, a quote, `,`, `;`, `&`, `}` or `]`. Quoted values run to the matching unescaped quote (or the end of the line if unclosed).
+- **Allow-list**: `Config.AllowKeys` (CLI `--allow-key`) names whole keys, matched exactly and case-insensitively, that are never treated as sensitive, e.g. `token_count`. Their values still go through the bearer, AWS key id and e-mail rules.
+- **Values** end at whitespace, a quote, `,`, `;`, `&`, `}` or `]`. Quoted values run to the matching unescaped quote, or to the end of the line (the line ending itself is kept) if unclosed.
+- **JSON mode** (`ScrubJSON`, CLI `scrub --json`): parses one JSON document and keeps objects, keys, key order, arrays, whitespace and unchanged values byte for byte. Under a sensitive key, every non-empty string and every number at any depth becomes the placeholder string; booleans, null and empty strings stay. Other strings go through the text rules. Keys are never changed. Output is valid JSON whenever the input is; invalid input returns `ErrInvalidJSON` (the CLI then scrubs that line as text and reports a count on stderr).
 - **Idempotent**: scrubbing twice gives the same result as once. Text matching no rule is returned unchanged.
-- `ScrubAttributes(map[string]string)` returns a new map: values of sensitive keys become `[REDACTED]`, other values go through `ScrubSpan`. Keys are not changed.
-- Rules, key words and placeholder are configurable via `otelscrub.New(otelscrub.Config{...})`; `DefaultConfig()` enables everything.
-
-```go
-clean := otelscrub.ScrubSpan(line)
-attrs = otelscrub.ScrubAttributes(attrs)
-```
+- `ScrubAttributes(map[string]string)` returns a new map: values of sensitive keys become `[REDACTED]`, other values go through `ScrubSpan`.
+- Rules, key words, allow-list and placeholder are configurable via `otelscrub.New(otelscrub.Config{...})`; `DefaultConfig()` enables every rule with an empty allow-list.
 
 ### `pkg/mtlsrelay`
 
-`mtlsrelay.Listen(Config)` opens a TLS listener (minimum TLS 1.2) that requires a client certificate verified against `Config.ClientCAs`, then copies bytes in both directions between the client and one upstream TCP address. Clients without a certificate, with a certificate from another CA, with an expired certificate, without the client-auth key usage, or offering TLS 1.1 are disconnected before any upstream connection is made. The tests build a CA, server and client certificates in memory with `crypto/x509` and check each of these cases plus a byte-for-byte round trip on TLS 1.2 and 1.3.
+`mtlsrelay.Listen(Config)` opens a TLS listener (minimum TLS 1.2) that requires a client certificate verified against `Config.ClientCAs`, then copies bytes in both directions between the client and one upstream TCP address. Clients without a certificate, with a certificate from another CA, an expired certificate, a certificate without client-auth usage, or offering TLS 1.1 are disconnected before any upstream connection is made.
 
-The relay is a library only; the CLI does not expose it.
+- `MaxConns`: connections over the cap are closed right after accept (connections still in the handshake count).
+- `HandshakeTimeout` (default 10 s) and `DialTimeout` (default 10 s).
+- `IdleTimeout`: closes a connection when neither direction has moved bytes for the timeout, or a write stalls for it. Traffic in one direction keeps the connection open.
+- `Shutdown(ctx)`: stop accepting, wait for active connections; on `ctx` expiry close them and return `ctx.Err()`. `Close()` stops at once.
+- `Logger func(Event)`: one event per state change (`rejected_limit`, `handshake_failed`, `upstream_dial_failed`, `connected`, `closed` with reason and byte counts). Events hold addresses, the client certificate's common name, counts and error text, never payload bytes or key material. `LogTo(*slog.Logger)` adapts it to `log/slog`.
+
+The tests build a CA and certificates in memory and cover each rejection case, round trips on TLS 1.2 and 1.3, each limit and timeout, both shutdown paths and random garbage input, all under `-race`.
 
 ### CLI
 
 ```
-go build -o go-cloud-guard ./cmd/go-cloud-guard   # from a clone
-./go-cloud-guard scrub < app.log > app.scrubbed.log
+go-cloud-guard scrub [--json] [--allow-key KEY]...  < in > out
+go-cloud-guard relay --listen ADDR --upstream ADDR --ca CLIENT_CA.pem \
+    --cert RELAY.pem --key RELAY_KEY.pem \
+    [--max-conns N] [--handshake-timeout 10s] [--idle-timeout 0] [--shutdown-timeout 10s]
+go-cloud-guard version
 ```
 
-`scrub` processes stdin line by line and preserves line endings. Real run:
+`scrub` processes stdin line by line and keeps line endings. `relay` runs until SIGINT or SIGTERM, then shuts down gracefully within `--shutdown-timeout`; it writes one JSON log record per connection event to stderr. Flag errors exit 2; unreadable certificate or key files exit 1. The relay command is exercised end to end (with generated certificates and an echo upstream) by `TestRelayCommandRoundTripAndShutdown`.
 
-```
-$ printf '%s\n' 'AWS_SECRET_ACCESS_KEY=abc region=eu-west-1' \
-    'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.e30.sig' \
-    '{"user":"bob","password":"hunter2"}' \
-    'GET /cb?access_token=abc123&state=xyz' \
-    'key AKIAIOSFODNN7EXAMPLE used by jane@example.com' \
-    'secretary=bob tokenizer=bpe' | go-cloud-guard scrub
-AWS_SECRET_ACCESS_KEY=[REDACTED] region=eu-west-1
-Authorization: Bearer [REDACTED]
-{"user":"bob","password":"[REDACTED]"}
-GET /cb?access_token=[REDACTED]&state=xyz
-key [REDACTED] used by [REDACTED]
-secretary=bob tokenizer=bpe
-```
+## Limitations
+
+- Pattern-based: secrets that are not behind a recognised key, bearer scheme, AWS key-id shape or e-mail shape (for example a bare password in free text, private-key PEM blocks, cloud keys other than AWS access key ids, phone numbers) are not detected.
+- Key matching is word-based: `token_count=5` is redacted unless allow-listed, and an unusual key such as `pwd` or `pin` is not redacted unless configured.
+- An unquoted value containing a terminator (space, comma, `}` and so on) is only redacted up to that character.
+- `KEY: VALUE` matching can redact the next word in prose such as `password: see docs`.
+- Multi-line values are not followed across lines. JSON mode handles one document per line, not pretty-printed JSON spread over lines.
+- In JSON mode, a redacted number becomes a string, so a strict schema for that field may no longer match.
+- The relay does no certificate revocation checking (CRL/OCSP), no authorisation beyond chain verification, no rate limiting and no config file. Certificates are read once at start.
+- No benchmarks are published.
 
 ## Testing
 
 ```
 gofmt -l .
 go vet ./...
-go test ./...
-go test -fuzz=FuzzScrubSpan -fuzztime=10s ./pkg/otelscrub
+go test -race ./...
+go test -run '^$' -fuzz '^FuzzScrubJSON$' -fuzztime 30s ./pkg/otelscrub
 ```
 
-`FuzzScrubSpan` checks idempotence and that known secrets placed in arbitrary surrounding text never survive. Saved gate and fuzz output is in `upgrade-evidence/`.
+Fuzz targets: `FuzzScrubSpan` (idempotence; known secrets never survive), `FuzzScrubJSON` (valid in gives valid out with the same structure; idempotent), `FuzzScrubJSONLines` (CLI line endings and JSON validity). Seeded hostile-input tests feed 10,000 mutated inputs to the scrubber and the CLI, and 300 garbage connections to the relay. Saved gate and fuzz output is in `upgrade-evidence/`.
 
-## Limitations
+## Contributing
 
-- Pattern-based: secrets that are not behind a recognised key, bearer scheme, AWS key-id shape or e-mail shape (for example a bare password in free text, private-key PEM blocks, cloud keys other than AWS access key ids, phone numbers) are not detected.
-- Key matching is word-based, so a key such as `token_count=5` is redacted (false positive) and an unusual key such as `pwd` is not (false negative) unless configured.
-- A value containing a terminator (space, comma, `}` and so on) without quotes is only redacted up to that character.
-- `KEY: VALUE` matching can redact the next word in prose such as `password: see docs`.
-- Multi-line values are not followed across lines.
-- The relay does no certificate revocation checking (CRL/OCSP), no authorisation beyond chain verification, no limits on connection count, and no idle timeout after the handshake. It has no CLI or config file.
-- No benchmarks have been run.
+See `CONTRIBUTING.md`. Security issues: see `SECURITY.md`.
 
-License: Apache-2.0 (see `LICENSE`). © Chaitanya Bharath Gopu.
+## Licence
+
+Apache-2.0 (see `LICENSE`). © Chaitanya Bharath Gopu.
