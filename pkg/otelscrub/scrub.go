@@ -36,6 +36,7 @@ var DefaultSensitiveKeyWords = []string{
 	"token",
 	"password",
 	"passwd",
+	"pwd",
 	"apikey",
 	"authorization",
 	"credential",
