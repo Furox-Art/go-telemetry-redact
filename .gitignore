@@ -24,3 +24,10 @@ Desktop.ini
 *.log
 *.bak
 *.tmp
+
+# Other toolchains (shared upgrade policy)
+target/
+__pycache__/
+*.pyc
+.pytest_cache/
+/go-cloud-guard
