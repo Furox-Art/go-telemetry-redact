@@ -1,0 +1,25 @@
+fuzz: elapsed: 0s, gathering baseline coverage: 0/256 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 256/256 completed, now fuzzing with 32 workers
+fuzz: elapsed: 3s, execs: 145472 (48449/sec), new interesting: 27 (total: 283)
+fuzz: elapsed: 6s, execs: 292716 (49080/sec), new interesting: 37 (total: 293)
+fuzz: elapsed: 9s, execs: 425445 (44251/sec), new interesting: 47 (total: 303)
+fuzz: elapsed: 12s, execs: 573453 (49343/sec), new interesting: 53 (total: 309)
+fuzz: elapsed: 15s, execs: 722174 (49490/sec), new interesting: 56 (total: 312)
+fuzz: elapsed: 18s, execs: 900899 (59655/sec), new interesting: 73 (total: 329)
+fuzz: elapsed: 21s, execs: 1048564 (49247/sec), new interesting: 76 (total: 332)
+fuzz: elapsed: 24s, execs: 1187454 (46264/sec), new interesting: 78 (total: 334)
+fuzz: elapsed: 27s, execs: 1293689 (35405/sec), new interesting: 81 (total: 337)
+fuzz: elapsed: 30s, execs: 1416443 (40928/sec), new interesting: 85 (total: 341)
+fuzz: elapsed: 33s, execs: 1514006 (32542/sec), new interesting: 86 (total: 342)
+fuzz: elapsed: 36s, execs: 1617150 (34395/sec), new interesting: 88 (total: 344)
+fuzz: elapsed: 39s, execs: 1726587 (36393/sec), new interesting: 88 (total: 344)
+fuzz: elapsed: 42s, execs: 1837566 (37058/sec), new interesting: 90 (total: 346)
+fuzz: elapsed: 45s, execs: 1929423 (30634/sec), new interesting: 90 (total: 346)
+fuzz: elapsed: 48s, execs: 2021769 (30704/sec), new interesting: 91 (total: 347)
+fuzz: elapsed: 51s, execs: 2087425 (21929/sec), new interesting: 91 (total: 347)
+fuzz: elapsed: 54s, execs: 2173285 (28637/sec), new interesting: 92 (total: 348)
+fuzz: elapsed: 57s, execs: 2267518 (31364/sec), new interesting: 92 (total: 348)
+fuzz: elapsed: 1m0s, execs: 2355605 (29402/sec), new interesting: 92 (total: 348)
+fuzz: elapsed: 1m1s, execs: 2355605 (0/sec), new interesting: 92 (total: 348)
+PASS
+ok  	github.com/gchaitanyabharath9/go-cloud-guard/pkg/otelscrub	64.581s
