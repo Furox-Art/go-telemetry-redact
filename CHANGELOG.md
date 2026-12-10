@@ -11,6 +11,10 @@ uses [Semantic Versioning](https://semver.org/).
 - `mtlsrelay`: `Config.MaxConns`, `Config.IdleTimeout`, `Relay.Shutdown(ctx)`,
   `Relay.ActiveConns()`, and a `Config.Logger` hook receiving `Event`s
   (no payload or key material), with `LogTo` for `log/slog`.
+- `otelscrub`: PEM private-key blocks (RSA, EC, PKCS#8, encrypted, OpenSSH) have
+  their body redacted, keeping the BEGIN/END lines; also with escaped `\n` line
+  breaks and for a block cut off before its END line. `Config.PEMPrivateKeys`,
+  on by default. Contributed by @kr-subh (#7).
 - `otelscrub`: `ScrubJSON` scrubs values inside one JSON document while
   keeping its structure; `Config.AllowKeys` silences false-positive keys
   such as `token_count`.

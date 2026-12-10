@@ -63,6 +63,33 @@ func TestScrubSpanTable(t *testing.T) {
 			"-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIIFHDBOBgkqhkiG9w0BBQ0wQTApBgkqhkiG9w0BBQwwHAQ\n-----END ENCRYPTED PRIVATE KEY-----",
 			"-----BEGIN ENCRYPTED PRIVATE KEY-----\n[REDACTED]\n-----END ENCRYPTED PRIVATE KEY-----",
 		},
+		{
+			"pem openssh crlf",
+			"-----BEGIN OPENSSH PRIVATE KEY-----\r\nb3BlbnNzaC1rZXk\r\n-----END OPENSSH PRIVATE KEY-----",
+			"-----BEGIN OPENSSH PRIVATE KEY-----\r\n[REDACTED]\r\n-----END OPENSSH PRIVATE KEY-----",
+		},
+		{
+			"pem escaped newlines in a JSON log line",
+			`{"msg":"-----BEGIN PRIVATE KEY-----\nMIIEvQIBADAN\n-----END PRIVATE KEY-----"}`,
+			`{"msg":"-----BEGIN PRIVATE KEY-----\n[REDACTED]\n-----END PRIVATE KEY-----"}`,
+		},
+		{
+			"pem truncated block (no END line)",
+			"key -----BEGIN PRIVATE KEY-----\nMIIEvQIBADAN\nMIIEvQ...",
+			"key -----BEGIN PRIVATE KEY-----\n[REDACTED]",
+		},
+		{
+			"pem one-line block",
+			"-----BEGIN RSA PRIVATE KEY-----MIIEowIBAAKC-----END RSA PRIVATE KEY----- tail",
+			"-----BEGIN RSA PRIVATE KEY-----[REDACTED]-----END RSA PRIVATE KEY----- tail",
+		},
+		{
+			"pem two blocks",
+			"a -----BEGIN PRIVATE KEY-----\nAAA\n-----END PRIVATE KEY----- b -----BEGIN EC PRIVATE KEY-----\nBBB\n-----END EC PRIVATE KEY----- c",
+			"a -----BEGIN PRIVATE KEY-----\n[REDACTED]\n-----END PRIVATE KEY----- b -----BEGIN EC PRIVATE KEY-----\n[REDACTED]\n-----END EC PRIVATE KEY----- c",
+		},
+		{"guard: public key untouched", "-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----", "-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----"},
+		{"guard: certificate untouched", "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----", "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -151,5 +178,18 @@ func TestConfig(t *testing.T) {
 	c.SensitiveKeyWords[0] = "changed"
 	if DefaultSensitiveKeyWords[0] == "changed" {
 		t.Fatal("DefaultConfig shares the package slice")
+	}
+}
+
+func TestPEMPrivateKeysCanBeDisabled(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.PEMPrivateKeys = false
+	s, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADAN\n-----END PRIVATE KEY-----"
+	if got := s.Scrub(in); got != in {
+		t.Fatalf("PEMPrivateKeys=false still redacted: %q", got)
 	}
 }

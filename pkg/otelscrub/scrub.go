@@ -54,13 +54,14 @@ type Config struct {
 	// AllowKeys lists whole keys that are never treated as sensitive, to
 	// silence false positives such as "token_count". Matching is exact and
 	// case-insensitive. Values of allowed keys still go through the bearer,
-	// AWS key id and e-mail rules.
+	// AWS key id, e-mail and PEM private-key rules.
 	AllowKeys []string
 
 	KeyValues       bool // KEY=VALUE, KEY: VALUE and "key":"value"
 	BearerTokens    bool // Bearer <token>
 	AWSAccessKeyIDs bool // AKIA... / ASIA...
 	Emails          bool // local@domain.tld
+	PEMPrivateKeys  bool // body of -----BEGIN ... PRIVATE KEY----- blocks
 }
 
 // DefaultConfig enables every rule with the default key words and placeholder.
@@ -74,6 +75,7 @@ func DefaultConfig() Config {
 		BearerTokens:      true,
 		AWSAccessKeyIDs:   true,
 		Emails:            true,
+		PEMPrivateKeys:    true,
 	}
 }
 
@@ -132,9 +134,8 @@ var (
 	// the key class, so "password": matches starting at the 'p'.
 	keySepRe   = regexp.MustCompile(`([A-Za-z0-9_.\-]+)(["']?)[ \t]*([=:])[ \t]*`)
 	bearerRe   = regexp.MustCompile(`(?i)\b(bearer)([ \t]+)([A-Za-z0-9\-._~+/]{8,}=*)`)
-	awsKeyIDRe       = regexp.MustCompile(`\b(?:AKIA|ASIA)[A-Z0-9]{16}\b`)
-	emailRe          = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}`)
-	pemPrivateKeyRe  = regexp.MustCompile(`(?s)(-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----\r?\n).*?(\r?\n-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY-----)`)
+	awsKeyIDRe = regexp.MustCompile(`\b(?:AKIA|ASIA)[A-Z0-9]{16}\b`)
+	emailRe    = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}`)
 )
 
 // authSchemes are kept visible when they prefix a sensitive value, e.g.
@@ -144,10 +145,13 @@ var authSchemes = []string{"bearer", "basic", "token"}
 // Scrub returns text with every enabled rule applied.
 func (s *Scrubber) Scrub(text string) string {
 	out := text
+	// PEM first, so the key-value rule never sees (and partly rewrites) key material.
+	if s.cfg.PEMPrivateKeys {
+		out = s.scrubPEMPrivateKeys(out)
+	}
 	if s.cfg.KeyValues {
 		out = s.scrubKeyValues(out)
 	}
-	out = pemPrivateKeyRe.ReplaceAllString(out, "${1}"+s.placeholder+"${2}")
 	if s.cfg.BearerTokens {
 		out = bearerRe.ReplaceAllString(out, "${1}${2}"+s.placeholder)
 	}
@@ -324,4 +328,38 @@ func isTerminator(r rune) bool {
 		return true
 	}
 	return unicode.IsSpace(r)
+}
+
+// A PEM line break: a real one, or the escaped "\n" / "\r\n" of a JSON or
+// quoted log line. The header's break is optional so one-line blocks match.
+var (
+	pemBeginRe = regexp.MustCompile(`-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----(?:\r?\n|\\r\\n|\\n)?`)
+	pemEndRe   = regexp.MustCompile(`(?:\r?\n|\\r\\n|\\n)?-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----`)
+)
+
+// scrubPEMPrivateKeys replaces the body of each PEM private-key block with
+// the placeholder, keeping the BEGIN and END lines. A block with no END line
+// (for example a truncated log line) is redacted to the end of the text.
+func (s *Scrubber) scrubPEMPrivateKeys(text string) string {
+	if !strings.Contains(text, "PRIVATE KEY-----") {
+		return text
+	}
+	var b strings.Builder
+	rest := text
+	for {
+		begin := pemBeginRe.FindStringIndex(rest)
+		if begin == nil {
+			b.WriteString(rest)
+			return b.String()
+		}
+		b.WriteString(rest[:begin[1]])
+		b.WriteString(s.placeholder)
+		body := rest[begin[1]:]
+		end := pemEndRe.FindStringIndex(body)
+		if end == nil {
+			return b.String()
+		}
+		b.WriteString(body[end[0]:end[1]])
+		rest = body[end[1]:]
+	}
 }
