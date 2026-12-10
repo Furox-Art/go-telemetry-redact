@@ -3,6 +3,9 @@
 Redact secrets from log lines, JSON logs and span attributes, and run a small mutual-TLS TCP relay. A Go library and CLI.
 
 [![ci](https://github.com/gchaitanyabharath9/go-telemetry-redact/actions/workflows/ci.yml/badge.svg)](https://github.com/gchaitanyabharath9/go-telemetry-redact/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/gchaitanyabharath9/go-telemetry-redact.svg)](https://pkg.go.dev/github.com/gchaitanyabharath9/go-telemetry-redact)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gchaitanyabharath9/go-telemetry-redact/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gchaitanyabharath9/go-telemetry-redact)
 
 Version 0.2.0 (changes since then are listed under Unreleased in `CHANGELOG.md`). Standard library only, no third-party dependencies. Go 1.22 or later.
 
