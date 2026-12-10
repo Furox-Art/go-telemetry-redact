@@ -51,6 +51,11 @@ type Config struct {
 	// SensitiveKeyWords are matched against key segments (see
 	// DefaultSensitiveKeyWords). Matching is case-insensitive.
 	SensitiveKeyWords []string
+	// AllowKeys lists whole keys that are never treated as sensitive, to
+	// silence false positives such as "token_count". Matching is exact and
+	// case-insensitive. Values of allowed keys still go through the bearer,
+	// AWS key id and e-mail rules.
+	AllowKeys []string
 
 	KeyValues       bool // KEY=VALUE, KEY: VALUE and "key":"value"
 	BearerTokens    bool // Bearer <token>
@@ -76,6 +81,7 @@ func DefaultConfig() Config {
 type Scrubber struct {
 	placeholder string
 	words       []string
+	allow       map[string]struct{}
 	cfg         Config
 }
 
@@ -95,7 +101,14 @@ func New(cfg Config) (*Scrubber, error) {
 			words = append(words, w)
 		}
 	}
-	return &Scrubber{placeholder: p, words: words, cfg: cfg}, nil
+	allow := make(map[string]struct{}, len(cfg.AllowKeys))
+	for _, k := range cfg.AllowKeys {
+		k = strings.ToLower(strings.TrimSpace(k))
+		if k != "" {
+			allow[k] = struct{}{}
+		}
+	}
+	return &Scrubber{placeholder: p, words: words, allow: allow, cfg: cfg}, nil
 }
 
 var defaultScrubber = func() *Scrubber {
@@ -166,9 +179,14 @@ func (s *Scrubber) ScrubAttributes(attrs map[string]string) map[string]string {
 	return out
 }
 
-// IsSensitiveKey reports whether key matches one of the configured words.
+// IsSensitiveKey reports whether key matches one of the configured words
+// and is not in the allow-list.
 func (s *Scrubber) IsSensitiveKey(key string) bool {
-	segs := strings.FieldsFunc(strings.ToLower(key), func(r rune) bool {
+	lower := strings.ToLower(key)
+	if _, ok := s.allow[lower]; ok {
+		return false
+	}
+	segs := strings.FieldsFunc(lower, func(r rune) bool {
 		return r == '_' || r == '-' || r == '.'
 	})
 	for i := range segs {
