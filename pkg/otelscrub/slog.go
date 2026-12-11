@@ -42,11 +42,27 @@ func (h *Handler) WithGroup(name string) slog.Handler {
 	return &Handler{next: h.next.WithGroup(name), s: h.s}
 }
 
+// scrubAttr scrubs string values, recurses into groups, and renders
+// non-primitive values (errors, Stringers, structs) to text before scrubbing,
+// so a secret cannot pass through as a group member or an error value.
+// Bool, number, time and duration values are passed through unchanged.
 func (h *Handler) scrubAttr(a slog.Attr) slog.Attr {
-	if a.Value.Kind() == slog.KindString {
-		kv := a.Key + "=" + a.Value.String()
-		scrubbed := strings.TrimPrefix(h.s.Scrub(kv), a.Key+"=")
-		return slog.String(a.Key, scrubbed)
+	a.Value = a.Value.Resolve()
+	switch a.Value.Kind() {
+	case slog.KindString, slog.KindAny:
+		return slog.String(a.Key, h.scrubValue(a.Key, a.Value.String()))
+	case slog.KindGroup:
+		group := a.Value.Group()
+		out := make([]slog.Attr, len(group))
+		for i, ga := range group {
+			out[i] = h.scrubAttr(ga)
+		}
+		return slog.Attr{Key: a.Key, Value: slog.GroupValue(out...)}
 	}
 	return a
+}
+
+// scrubValue scrubs "key=value" so key-based rules apply, then strips the key.
+func (h *Handler) scrubValue(key, val string) string {
+	return strings.TrimPrefix(h.s.Scrub(key+"="+val), key+"=")
 }
