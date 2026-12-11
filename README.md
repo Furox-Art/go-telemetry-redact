@@ -125,6 +125,17 @@ go-telemetry-redact version
 
 `scrub` processes stdin line by line and keeps line endings. `relay` runs until SIGINT or SIGTERM, then shuts down gracefully within `--shutdown-timeout`; it writes one JSON log record per connection event to stderr. Flag errors exit 2; unreadable certificate or key files exit 1. The relay command is exercised end to end (with generated certificates and an echo upstream) by `TestRelayCommandRoundTripAndShutdown`.
 
+## Performance
+
+Median of 5 runs of `go test -run '^$' -bench Scrub -benchmem -count 5 ./pkg/otelscrub`, on one machine (Intel Core Ultra 7 155H, Windows 11 10.0.26300, go1.27.1 windows/amd64, 2026-12-11, idle machine). Figures from other hardware will differ.
+
+| Benchmark | ns/op | B/op | allocs/op |
+| --- | --- | --- | --- |
+| `BenchmarkScrub1KB` | 238,895 | 6,982 | 9 |
+| `BenchmarkScrub64KB` | 17,233,586 | 394,096 | 11 |
+
+Raw output: [upgrade-evidence/bench-otelscrub-2026-12-11.txt](upgrade-evidence/bench-otelscrub-2026-12-11.txt).
+
 ## Limitations
 
 - Pattern-based: secrets that are not behind a recognised key, bearer scheme, AWS key-id shape or e-mail shape (for example a bare password in free text, cloud keys other than AWS access key ids, phone numbers) are not detected.
@@ -134,7 +145,6 @@ go-telemetry-redact version
 - Multi-line values are not followed across lines. JSON mode handles one document per line, not pretty-printed JSON spread over lines.
 - In JSON mode, a redacted number becomes a string, so a strict schema for that field may no longer match.
 - The relay does no certificate revocation checking (CRL/OCSP), no authorisation beyond chain verification, no rate limiting and no config file. Certificates are read once at start.
-- No benchmarks are published.
 
 ## Testing
 

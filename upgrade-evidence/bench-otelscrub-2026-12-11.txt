@@ -1,0 +1,21 @@
+# Benchmarks run 2026-12-11T20:05+03:00 with go version go1.27.1 windows/amd64
+# CPU: Intel(R) Core(TM) Ultra 7 155H (Windows 11, 10.0.26300)
+# One machine, idle; figures used in the README are the median of the 5 runs below.
+$ go test -run '^$' -bench Scrub -benchmem -count 5 ./pkg/otelscrub
+goos: windows
+goarch: amd64
+pkg: github.com/gchaitanyabharath9/go-telemetry-redact/pkg/otelscrub
+cpu: Intel(R) Core(TM) Ultra 7 155H
+BenchmarkScrub1KB-22     	    5964	    236507 ns/op	    6979 B/op	       9 allocs/op
+BenchmarkScrub1KB-22     	    4760	    233528 ns/op	    6982 B/op	       9 allocs/op
+BenchmarkScrub1KB-22     	    4574	    238895 ns/op	    6983 B/op	       9 allocs/op
+BenchmarkScrub1KB-22     	    7401	    266784 ns/op	    6976 B/op	       9 allocs/op
+BenchmarkScrub1KB-22     	    4702	    267557 ns/op	    6982 B/op	       9 allocs/op
+BenchmarkScrub64KB-22    	      64	  18401430 ns/op	  394077 B/op	      10 allocs/op
+BenchmarkScrub64KB-22    	      62	  18189860 ns/op	  394215 B/op	      11 allocs/op
+BenchmarkScrub64KB-22    	      61	  16576359 ns/op	  394117 B/op	      11 allocs/op
+BenchmarkScrub64KB-22    	      78	  17233586 ns/op	  394096 B/op	      11 allocs/op
+BenchmarkScrub64KB-22    	      78	  17062903 ns/op	  394010 B/op	      10 allocs/op
+PASS
+ok  	github.com/gchaitanyabharath9/go-telemetry-redact/pkg/otelscrub	19.398s
+(exit 0)
