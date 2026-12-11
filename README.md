@@ -11,7 +11,13 @@ Version 0.2.0 (changes since then are listed under Unreleased in `CHANGELOG.md`)
 
 ## Install
 
-Nothing is published to a package registry yet; install from git:
+Run the container image (published from version tags):
+
+```
+printf '%s\n' 'token=abc123 user=bob' | docker run --rm -i ghcr.io/gchaitanyabharath9/go-telemetry-redact scrub
+```
+
+Or install with Go:
 
 ```
 go install github.com/gchaitanyabharath9/go-telemetry-redact/cmd/go-telemetry-redact@latest
