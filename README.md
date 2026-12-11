@@ -17,6 +17,8 @@ Run the container image (`linux/amd64` and `linux/arm64`; static binary on distr
 printf '%s\n' 'token=abc123 user=bob' | docker run --rm -i ghcr.io/gchaitanyabharath9/go-telemetry-redact scrub
 ```
 
+The same image is on Docker Hub as [`gopuchaitanyabharath/go-telemetry-redact`](https://hub.docker.com/r/gopuchaitanyabharath/go-telemetry-redact).
+
 Or install with Go:
 
 ```
