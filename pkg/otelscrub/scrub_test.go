@@ -90,6 +90,11 @@ func TestScrubSpanTable(t *testing.T) {
 		},
 		{"guard: public key untouched", "-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----", "-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----"},
 		{"guard: certificate untouched", "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----", "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----"},
+		// pwd key tests (issue #6).
+		{"pwd key redacted", "db_pwd=hunter2 user=bob", "db_pwd=[REDACTED] user=bob"},
+		{"PWD uppercase redacted", "PWD=secret123 next=1", "PWD=[REDACTED] next=1"},
+		{"user_pwd with underscore", "user_pwd=mypass auth=ok", "user_pwd=[REDACTED] auth=ok"},
+		{"json pwd field", `{"pwd":"secret","user":"alice"}`, `{"pwd":"[REDACTED]","user":"alice"}`},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -109,7 +114,7 @@ func TestScrubSpanTable(t *testing.T) {
 
 func TestIsSensitiveKey(t *testing.T) {
 	s := defaultScrubber
-	for _, k := range []string{"AWS_SECRET_ACCESS_KEY", "clientSecret", "x-api-key", "API_KEY", "csrf_token", "Proxy-Authorization", "PASSWORD", "my.private_key", "GITHUB_TOKEN"} {
+	for _, k := range []string{"AWS_SECRET_ACCESS_KEY", "clientSecret", "x-api-key", "API_KEY", "csrf_token", "Proxy-Authorization", "PASSWORD", "my.private_key", "GITHUB_TOKEN", "db_pwd", "PWD", "user_pwd"} {
 		if !s.IsSensitiveKey(k) {
 			t.Errorf("%q should be sensitive", k)
 		}
