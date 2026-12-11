@@ -1,21 +1,64 @@
 name: docker
-# Builds the container image on pull requests (no push) and publishes it to
-# ghcr.io on version tags or a manual run. Docker Hub is used only when the
-# DOCKERHUB_USERNAME variable and DOCKERHUB_TOKEN secret are set.
+# Container image for the go-telemetry-redact CLI, linux/amd64 and linux/arm64.
+# Every run builds each platform, runs docker/e2e.sh against it and scans it with Trivy.
+# Publishing happens only on v* tags or a manual run, and only after those checks pass:
+# to ghcr.io always, and to Docker Hub when the DOCKERHUB_USERNAME variable and
+# DOCKERHUB_TOKEN secret are set on the repository.
 on:
   pull_request:
-    paths: ["Dockerfile", ".dockerignore", ".github/workflows/docker.yml", "cmd/**", "pkg/**", "go.mod"]
+    paths: ["Dockerfile", ".dockerignore", "docker/**", ".github/workflows/docker.yml", "cmd/**", "pkg/**", "go.mod"]
   push:
+    branches: [main]
+    paths: ["Dockerfile", ".dockerignore", "docker/**", ".github/workflows/docker.yml", "cmd/**", "pkg/**", "go.mod"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
       version:
-        description: "Version tag to publish, without the v (for example 0.2.0)"
+        description: "Released version to publish, without the v (for example 0.3.0). The run fails if the code differs from tag v<version>."
         required: true
 permissions:
   contents: read
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  image:
+  test:
+    strategy:
+      fail-fast: true
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        if: matrix.arch == 'arm64'
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build linux/${{ matrix.arch }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          tags: gtr:e2e
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+      - name: End-to-end checks
+        run: bash docker/e2e.sh gtr:e2e linux/${{ matrix.arch }}
+      - name: Vulnerability scan (fails on fixable HIGH or CRITICAL)
+        if: matrix.arch == 'amd64'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: gtr:e2e
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  publish:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -24,20 +67,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Build for the smoke test
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          load: true
-          tags: gtr:test
-      - name: Smoke test (secret redacted, other text kept)
+          fetch-depth: 0
+      - name: Check the version matches a release
+        id: ver
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          out=$(printf 'AWS_SECRET_ACCESS_KEY=abc region=eu-west-1\n' | docker run --rm -i gtr:test scrub)
-          echo "$out"
-          test "$out" = "AWS_SECRET_ACCESS_KEY=[REDACTED] region=eu-west-1"
+          set -eu
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then v="$INPUT_VERSION"; else v="${GITHUB_REF_NAME#v}"; fi
+          grep -q "const Version = \"$v\"" cmd/go-telemetry-redact/main.go || { echo "main.go Version is not $v"; exit 1; }
+          git rev-parse -q --verify "refs/tags/v$v" >/dev/null || { echo "no tag v$v"; exit 1; }
+          git diff --quiet "v$v" HEAD -- cmd pkg go.mod \
+            || { echo "code differs from tag v$v; publish from the tag instead"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Image tags
-        if: github.event_name != 'pull_request'
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
@@ -45,28 +90,34 @@ jobs:
             ghcr.io/${{ github.repository }}
             name=docker.io/${{ vars.DOCKERHUB_USERNAME }}/go-telemetry-redact,enable=${{ vars.DOCKERHUB_USERNAME != '' }}
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=${{ inputs.version }},enable=${{ github.event_name == 'workflow_dispatch' }}
+            type=raw,value=${{ steps.ver.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ steps.ver.outputs.version }}
             type=raw,value=latest
-      - name: Log in to ghcr.io
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+          labels: |
+            org.opencontainers.image.licenses=Apache-2.0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Log in to Docker Hub
-        if: github.event_name != 'pull_request' && vars.DOCKERHUB_USERNAME != ''
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: vars.DOCKERHUB_USERNAME != ''
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Publish
-        if: github.event_name != 'pull_request'
+      - name: Build and publish (amd64 + arm64, SBOM and provenance attached)
+        id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          platforms: linux/amd64,linux/arm64
           push: true
+          sbom: true
+          provenance: mode=max
+          build-args: VERSION=${{ steps.ver.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          cache-from: |
+            type=gha,scope=amd64
+            type=gha,scope=arm64

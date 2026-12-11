@@ -11,7 +11,7 @@ Version 0.2.0 (changes since then are listed under Unreleased in `CHANGELOG.md`)
 
 ## Install
 
-Run the container image (published from version tags):
+Run the container image (`linux/amd64` and `linux/arm64`; static binary on distroless, non-root; published from version tags after [`docker/e2e.sh`](docker/e2e.sh) passes on both architectures and a Trivy scan; SBOM and provenance attached):
 
 ```
 printf '%s\n' 'token=abc123 user=bob' | docker run --rm -i ghcr.io/gchaitanyabharath9/go-telemetry-redact scrub
