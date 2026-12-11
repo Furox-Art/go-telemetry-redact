@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "go-telemetry-redact"
+abstract: "Go library and CLI that redacts secrets from telemetry text, plus a minimal mutual-TLS TCP relay."
+version: "0.3.0"
+date-released: "2026-12-11"
+license: Apache-2.0
+repository-code: "https://github.com/gchaitanyabharath9/go-telemetry-redact"
+keywords:
+  - docker
+  - go
+  - golang
+  - log-redaction
+  - mtls
+  - observability
+  - opentelemetry
+  - pii
+  - redaction
+  - secrets
+  - security
+  - slog
+authors:
+  - family-names: Gopu
+    given-names: Chaitanya Bharath
+    orcid: "https://orcid.org/0009-0004-2511-3850"

@@ -90,7 +90,7 @@ Replaces sensitive values with `[REDACTED]`:
 | E-mail address | `jane@example.com` | `[REDACTED]` |
 | PEM private-key body (also with escaped `\n`, and a truncated block to the end) | `-----BEGIN PRIVATE KEY-----\nMIIE...\n-----END PRIVATE KEY-----` | `-----BEGIN PRIVATE KEY-----\n[REDACTED]\n-----END PRIVATE KEY-----` |
 
-- **Sensitive keys** are matched case-insensitively. A key is split on `_`, `-` and `.`; it is sensitive when a segment, or two or three adjacent segments joined, equals or ends with one of: `secret`, `token`, `password`, `passwd`, `apikey`, `authorization`, `credential`, `credentials`, `privatekey`. So `AWS_SECRET_ACCESS_KEY`, `clientSecret`, `x-api-key`, `csrf_token` match; `secretary`, `tokenizer`, `passwordless` do not.
+- **Sensitive keys** are matched case-insensitively. A key is split on `_`, `-` and `.`; it is sensitive when a segment, or two or three adjacent segments joined, equals or ends with one of: `secret`, `token`, `password`, `passwd`, `pwd`, `apikey`, `authorization`, `credential`, `credentials`, `privatekey`. So `AWS_SECRET_ACCESS_KEY`, `clientSecret`, `x-api-key`, `csrf_token` match; `secretary`, `tokenizer`, `passwordless` do not.
 - **Allow-list**: `Config.AllowKeys` (CLI `--allow-key`) names whole keys, matched exactly and case-insensitively, that are never treated as sensitive, e.g. `token_count`. Their values still go through the bearer, AWS key id and e-mail rules.
 - **Values** end at whitespace, a quote, `,`, `;`, `&`, `}` or `]`. Quoted values run to the matching unescaped quote, or to the end of the line (the line ending itself is kept) if unclosed.
 - **JSON mode** (`ScrubJSON`, CLI `scrub --json`): parses one JSON document and keeps objects, keys, key order, arrays, whitespace and unchanged values byte for byte. Under a sensitive key, every non-empty string and every number at any depth becomes the placeholder string; booleans, null and empty strings stay. Other strings go through the text rules. Keys are never changed. Output is valid JSON whenever the input is; invalid input returns `ErrInvalidJSON` (the CLI then scrubs that line as text and reports a count on stderr).
@@ -126,7 +126,7 @@ go-telemetry-redact version
 ## Limitations
 
 - Pattern-based: secrets that are not behind a recognised key, bearer scheme, AWS key-id shape or e-mail shape (for example a bare password in free text, cloud keys other than AWS access key ids, phone numbers) are not detected.
-- Key matching is word-based: `token_count=5` is redacted unless allow-listed, and an unusual key such as `pwd` or `pin` is not redacted unless configured.
+- Key matching is word-based: `token_count=5` is redacted unless allow-listed, and an unusual key such as `pin` is not redacted unless configured.
 - An unquoted value containing a terminator (space, comma, `}` and so on) is only redacted up to that character.
 - `KEY: VALUE` matching can redact the next word in prose such as `password: see docs`.
 - Multi-line values are not followed across lines. JSON mode handles one document per line, not pretty-printed JSON spread over lines.
