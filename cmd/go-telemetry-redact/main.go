@@ -28,7 +28,7 @@ import (
 )
 
 // Version is the release version.
-const Version = "0.2.0"
+const Version = "0.3.0"
 
 const usage = `usage: go-telemetry-redact <command> [flags]
 

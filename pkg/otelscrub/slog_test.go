@@ -50,3 +50,25 @@ func TestNewHandlerScrubsGroupsAndErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestNewHandlerRedactsNonStringValuesUnderSensitiveKeys(t *testing.T) {
+	s, err := New(DefaultConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	slog.New(NewHandler(slog.NewTextHandler(&buf, nil), s)).Info("m",
+		slog.Int64("api_token", 918273645), slog.Float64("password", 4815.1623),
+		slog.Uint64("db_password", 7391), slog.Bool("secret", true), slog.Int("count", 42), slog.Bool("ok", true))
+	out := buf.String()
+	for _, leaked := range []string{"918273645", "4815.1623", "7391"} {
+		if strings.Contains(out, leaked) {
+			t.Errorf("value under a sensitive key leaked (%s): %s", leaked, out)
+		}
+	}
+	for _, kept := range []string{"count=42", "ok=true", "secret=true"} {
+		if !strings.Contains(out, kept) {
+			t.Errorf("attr changed, want %s (booleans stay, as in JSON mode): %s", kept, out)
+		}
+	}
+}

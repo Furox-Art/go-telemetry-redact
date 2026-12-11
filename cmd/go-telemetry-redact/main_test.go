@@ -43,7 +43,7 @@ func TestRunUsageErrors(t *testing.T) {
 
 func TestRunVersion(t *testing.T) {
 	var out bytes.Buffer
-	if code := run([]string{"version"}, nil, &out, &out); code != 0 || out.String() != "go-telemetry-redact 0.2.0\n" {
+	if code := run([]string{"version"}, nil, &out, &out); code != 0 || out.String() != "go-telemetry-redact 0.3.0\n" {
 		t.Fatalf("exit %d out %q", code, out.String())
 	}
 }

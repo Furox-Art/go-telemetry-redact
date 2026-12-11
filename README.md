@@ -65,6 +65,10 @@ Library:
 clean := otelscrub.ScrubSpan(line)
 attrs = otelscrub.ScrubAttributes(attrs)
 doc, err := otelscrub.ScrubJSON(jsonLine) // err for invalid JSON
+
+s, _ := otelscrub.New(otelscrub.DefaultConfig())
+logger := slog.New(otelscrub.NewHandler(slog.NewJSONHandler(os.Stderr, nil), s))
+logger.Info("login", "api_key", key, "err", err) // values scrubbed before writing
 ```
 
 Runnable examples are in `pkg/*/example_test.go`.
@@ -92,6 +96,7 @@ Replaces sensitive values with `[REDACTED]`:
 - **JSON mode** (`ScrubJSON`, CLI `scrub --json`): parses one JSON document and keeps objects, keys, key order, arrays, whitespace and unchanged values byte for byte. Under a sensitive key, every non-empty string and every number at any depth becomes the placeholder string; booleans, null and empty strings stay. Other strings go through the text rules. Keys are never changed. Output is valid JSON whenever the input is; invalid input returns `ErrInvalidJSON` (the CLI then scrubs that line as text and reports a count on stderr).
 - **Idempotent**: scrubbing twice gives the same result as once. Text matching no rule is returned unchanged.
 - `ScrubAttributes(map[string]string)` returns a new map: values of sensitive keys become `[REDACTED]`, other values go through `ScrubSpan`.
+- **`log/slog` handler** (`NewHandler`): wraps another handler. The message and string values go through the text rules; errors, Stringers, structs and maps are rendered to text and scrubbed, so they reach the wrapped handler as strings; numbers under a sensitive key become the placeholder string; other numbers, booleans, times and durations pass through. Groups, including `WithAttrs` groups, are scrubbed recursively. Keys and group names are not changed.
 - Rules, key words, allow-list and placeholder are configurable via `otelscrub.New(otelscrub.Config{...})`; `DefaultConfig()` enables every rule with an empty allow-list.
 
 ### `pkg/mtlsrelay`
@@ -120,7 +125,7 @@ go-telemetry-redact version
 
 ## Limitations
 
-- Pattern-based: secrets that are not behind a recognised key, bearer scheme, AWS key-id shape or e-mail shape (for example a bare password in free text, private-key PEM blocks, cloud keys other than AWS access key ids, phone numbers) are not detected.
+- Pattern-based: secrets that are not behind a recognised key, bearer scheme, AWS key-id shape or e-mail shape (for example a bare password in free text, cloud keys other than AWS access key ids, phone numbers) are not detected.
 - Key matching is word-based: `token_count=5` is redacted unless allow-listed, and an unusual key such as `pwd` or `pin` is not redacted unless configured.
 - An unquoted value containing a terminator (space, comma, `}` and so on) is only redacted up to that character.
 - `KEY: VALUE` matching can redact the next word in prose such as `password: see docs`.
